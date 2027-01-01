@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>예약 오픈 알리미 v4.4</title>
+<title>예약 오픈 알리미 v4.5</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -97,6 +97,18 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .tab-btn { flex: 1; padding: 9px; background: #0f172a; border: 1px solid #334155; color: #94a3b8; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
   .tab-btn.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+
+  .btn-table { background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.82rem; }
+  .month-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .month-table th { background: #0f172a; color: #94a3b8; text-align: left; padding: 7px 6px; font-size: 0.72rem; white-space: nowrap; }
+  .month-table td { border-top: 1px solid #334155; padding: 8px 6px; vertical-align: top; line-height: 1.45; color: #e2e8f0; }
+  .month-table tbody tr { cursor: pointer; }
+  .tbl-date { white-space: nowrap; font-weight: 700; color: #f8fafc; }
+  .tbl-port { white-space: nowrap; }
+  .tbl-ship { font-weight: 800; color: #fb923c; }
+  .tbl-target { display: block; font-size: 0.7rem; color: #94a3b8; font-weight: 400; }
+  .tbl-note { color: #cbd5e1; }
+  .tbl-empty { text-align: center; color: #94a3b8; padding: 22px 0; font-size: 0.85rem; line-height: 1.6; }
   .tab-content { display: none; }
   .tab-content.active { display: block; }
   .ver-tag { text-align: center; font-size: 0.72rem; color: #64748b; margin-top: 10px; }
@@ -125,6 +137,7 @@
   <div class="cal-header">
     <button class="cal-nav" type="button" onclick="window.appChangeMonth(-1)">◀ 이전</button>
     <div id="calMonthTitle" class="cal-month">2027년 1월</div>
+    <button class="btn-table" type="button" onclick="window.appOpenMonthTable()">📋 월별 표</button>
     <button class="cal-nav" type="button" onclick="window.appChangeMonth(1)">다음 ▶</button>
   </div>
   <div class="cal-grid">
@@ -144,7 +157,7 @@
   <div id="undatedList"></div>
 </div>
 
-<div id="verTag" class="ver-tag">v4.4</div>
+<div id="verTag" class="ver-tag">v4.5</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -246,6 +259,22 @@
 </div>
 
 <!-- 3. 날짜 클릭 시 세부항목 중앙 팝업 모달 -->
+<!-- 월별 일정표 팝업 모달 -->
+<div id="tableModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('tableModal')">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-head">
+      <h3>📋 월별 예약 오픈 일정표</h3>
+      <button class="modal-close" type="button" onclick="window.closeModal('tableModal')">닫기 ✕</button>
+    </div>
+    <div class="cal-header">
+      <button class="cal-nav" type="button" onclick="window.appTableChangeMonth(-1)">◀ 이전</button>
+      <div id="tableMonthTitle" class="cal-month"></div>
+      <button class="cal-nav" type="button" onclick="window.appTableChangeMonth(1)">다음 ▶</button>
+    </div>
+    <div id="monthTableBody"></div>
+  </div>
+</div>
+
 <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('detailModal')">
   <div class="modal-box">
     <div class="modal-head">
@@ -257,7 +286,7 @@
 </div>
 
 <script>
-  var APP_VERSION = "v4.4";
+  var APP_VERSION = "v4.5";
   var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"];
   var DEFAULT_SHIPS = [
     {
@@ -800,6 +829,62 @@
     if (currentMonth < 0) { currentMonth = 11; currentYear--; }
     else if (currentMonth > 11) { currentMonth = 0; currentYear++; }
     renderCalendar();
+  };
+
+
+  var tableYear = null;
+  var tableMonth = null;
+  function renderMonthTable() {
+    var prefix = tableYear + "-" + pad2(tableMonth + 1) + "-";
+    var events = scheduleEvents.filter(function (e) {
+      return e.openDate && e.openDate.indexOf(prefix) === 0;
+    }).sort(function (a, b) {
+      if (a.openDate !== b.openDate) return a.openDate < b.openDate ? -1 : 1;
+      return String(a.openTime || "") < String(b.openTime || "") ? -1 : 1;
+    });
+    document.getElementById("tableMonthTitle").textContent =
+      tableYear + "년 " + (tableMonth + 1) + "월 (" + events.length + "건)";
+    var body = document.getElementById("monthTableBody");
+    if (events.length === 0) {
+      body.innerHTML = '<div class="tbl-empty">이 달에는 등록된 예약 오픈 일정이 없습니다.<br>AI 일정확인을 실행하거나 일정을 직접 등록해 주세요.</div>';
+      return;
+    }
+    var dow = ["일", "월", "화", "수", "목", "금", "토"];
+    var rows = events.map(function (ev) {
+      var d = new Date(ev.openDate + "T00:00:00");
+      var dateText = pad2(tableMonth + 1) + "/" + ev.openDate.slice(8, 10) +
+        " (" + dow[d.getDay()] + ") " + (ev.openTime || "미정");
+      var note = ev.note && ev.note !== "특이사항 없음" ? ev.note : "";
+      var fee = ev.fee && ev.fee !== "홈페이지 참고" ? ev.fee : "";
+      var noteText = [fee, note].filter(Boolean).join(" · ") || "-";
+      return '<tr data-event-id="' + escapeHtml(ev.id) + '">' +
+        '<td class="tbl-date">' + escapeHtml(dateText) + '</td>' +
+        '<td class="tbl-port">' + escapeHtml(ev.port || "미기재") + '</td>' +
+        '<td><span class="tbl-ship">' + escapeHtml(ev.shipName) + '</span>' +
+        (ev.target ? '<span class="tbl-target">' + escapeHtml(ev.target) + '</span>' : '') + '</td>' +
+        '<td class="tbl-note">' + escapeHtml(noteText) + '</td></tr>';
+    }).join("");
+    body.innerHTML = '<table class="month-table"><thead><tr>' +
+      '<th>오픈일시</th><th>항구</th><th>선단명</th><th>주요 조건·유의사항</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+    body.querySelectorAll("[data-event-id]").forEach(function (tr) {
+      tr.addEventListener("click", function () {
+        window.closeModal("tableModal");
+        window.appOpenEventModal(tr.getAttribute("data-event-id"));
+      });
+    });
+  }
+  window.appOpenMonthTable = function () {
+    tableYear = currentYear;
+    tableMonth = currentMonth;
+    renderMonthTable();
+    window.openModal("tableModal");
+  };
+  window.appTableChangeMonth = function (diff) {
+    tableMonth += diff;
+    if (tableMonth < 0) { tableMonth = 11; tableYear--; }
+    else if (tableMonth > 11) { tableMonth = 0; tableYear++; }
+    renderMonthTable();
   };
 
   function detailCardHtml(ev) {
