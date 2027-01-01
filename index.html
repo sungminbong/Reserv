@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>예약 오픈 알리미 v4.6</title>
+<title>예약 오픈 알리미 v4.7</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -157,7 +157,7 @@
   <div id="undatedList"></div>
 </div>
 
-<div id="verTag" class="ver-tag">v4.6</div>
+<div id="verTag" class="ver-tag">v4.7</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -286,7 +286,7 @@
 </div>
 
 <script>
-  var APP_VERSION = "v4.6";
+  var APP_VERSION = "v4.7";
   var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"];
   var DEFAULT_SHIPS = [
     {
@@ -297,7 +297,7 @@
     {
       name: "블레스호",
       url: "https://bless.thefishing.kr/index.php",
-      noticeUrl: "https://bless.thefishing.kr/index.php?mid=notice, https://bless.thefishing.kr/index.php?mid=pre"
+      noticeUrl: "https://file1.myfishmap.kr/2020bless/admin/202612/lgfZrwP2s6XVauH4vT5ORzpqkLGxcEDJ.jpg, https://bless.thefishing.kr/index.php?mid=notice, https://bless.thefishing.kr/index.php?mid=pre"
     },
     {
       name: "미성피싱호",
@@ -325,10 +325,14 @@
   if (!Array.isArray(seededShipUrls)) seededShipUrls = [];
   var shipsMerged = false;
   DEFAULT_SHIPS.forEach(function (d) {
-    if (seededShipUrls.indexOf(d.url) < 0) {
-      seededShipUrls.push(d.url);
+    var seedKey = d.url + "|" + (d.noticeUrl || "");
+    if (seededShipUrls.indexOf(seedKey) < 0) {
+      seededShipUrls.push(seedKey);
       shipsMerged = true;
-      if (!shipUrls.some(function (s) { return s.url === d.url; })) shipUrls.push(d);
+      var existing = null;
+      shipUrls.forEach(function (s) { if (s.url === d.url) existing = s; });
+      if (!existing) shipUrls.push(d);
+      else if (d.noticeUrl) existing.noticeUrl = d.noticeUrl;
     }
   });
   if (shipsMerged) {
@@ -550,6 +554,7 @@
       "- 위 페이지에 실제로 적힌 내용만 사용하세요. 페이지에 없는 날짜·시간·금액을 추측하거나 지어내지 마세요.",
       "- '예약 오픈', '시즌 오픈', '예약 시작', '시즌권 접수'처럼 예약이 열리는 날짜와 시간을 찾으세요. 시즌권 접수와 일반 예약 오픈이 따로 있으면 각각 별도 항목으로 나누세요.",
       "- 공지가 여러 개면 첫 번째에서 멈추지 말고 페이지 안의 모든 공지 제목과 내용을 끝까지 확인해, 앞으로의 예약 오픈·시즌권 접수 일정을 빠짐없이 각각 항목으로 만드세요.",
+      "- 주소 목록에 이미지 파일 주소가 있으면 그 이미지 안에 적힌 글자(팝업·배너 공지)도 읽어서 예약 오픈 일정을 찾으세요. 메인 페이지 팝업 이미지로만 공지하는 선사도 있습니다.",
       "- 출조일(낚시 가는 날), 공지 알림기간, 글 작성일, 환불 기준일을 예약 오픈일로 착각하지 마세요.",
       "- 오픈일이 오늘(" + todayStr + ")보다 지난 공지는 제외하세요.",
       "- 연도가 적혀 있지 않으면 오늘 이후 가장 가까운 날짜로 해석하세요.",
