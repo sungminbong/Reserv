@@ -6,13 +6,12 @@
 ## GitHub에 올리는 방법
 
 1. 이 앱의 저장소는 `Reserv`입니다. 주소는 https://sungminbong.github.io/Reserv 입니다.
-2. 압축 파일의 압축을 풀고, 안에 있는 파일 7개를 저장소 맨 위(루트)에 올립니다.
+2. 압축 파일의 압축을 풀고, 안에 있는 파일 6개를 저장소 맨 위(루트)에 올립니다.
    - `index.html`
    - `manifest.webmanifest`
    - `sw.js`
-   - `icon-192.png`
-   - `icon-512.png`
-   - `icon-maskable-512.png`
+   - `icon.svg`
+   - `icon-maskable.svg`
    - `README.md`
    - 압축 파일(zip)이나 폴더째 올리지 말고, 파일 자체를 올리세요.
 3. 저장소의 **Settings → Pages**에서 Source를 **Deploy from a branch**, Branch를 **main / (root)** 로 두고 Save 합니다.
