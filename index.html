@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>예약 오픈 알리미 v4.1</title>
+<title>예약 오픈 알리미 v4.2</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -144,7 +144,7 @@
   <div id="undatedList"></div>
 </div>
 
-<div id="verTag" class="ver-tag">v4.1</div>
+<div id="verTag" class="ver-tag">v4.2</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -257,8 +257,8 @@
 </div>
 
 <script>
-  var APP_VERSION = "v4.1";
-  var GEMINI_MODELS = ["gemini-3.8-flash", "gemini-helium", "gemini-3.5-flash-lite"];
+  var APP_VERSION = "v4.2";
+  var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"];
   var DEFAULT_SHIPS = [
     {
       name: "오천 빅보스호",
@@ -538,7 +538,7 @@
     for (var i = 0; i < GEMINI_MODELS.length; i++) {
       var model = GEMINI_MODELS[i];
       var controller = ("AbortController" in window) ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, 90000) : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 120000) : null;
       try {
         var response = await fetch(
           "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
@@ -547,7 +547,11 @@
             headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              tools: [{ url_context: {} }]
+              tools: [{ url_context: {} }],
+              generationConfig: {
+                temperature: 0,
+                thinkingConfig: { thinkingLevel: "low" }
+              }
             }),
             signal: controller ? controller.signal : undefined
           }
@@ -561,9 +565,9 @@
         lastError = new Error(friendlyApiError(response.status, errMsg));
       } catch (err) {
         if (err && err.name === "AbortError") {
-          throw new Error("구글 AI 응답이 90초 안에 오지 않았습니다. 통신 상태를 확인하고 다시 시도해 주세요.");
-        }
-        if (err === lastError) {
+          lastError = new Error("구글 AI 응답이 너무 오래 걸립니다. 잠시 뒤 다시 시도해 주세요.");
+          // 시간 초과하면 다음 모델로 계속 시도합니다.
+        } else if (err === lastError) {
           // 다음 모델로 계속 시도합니다.
         } else if (err instanceof TypeError) {
           throw new Error("인터넷 연결을 확인해 주세요. 구글 AI 서버에 닿지 못했습니다.");
@@ -675,7 +679,12 @@
     var earliest = null;
     for (var i = 0; i < shipsToScan.length; i++) {
       var ship = shipsToScan[i];
-      loader.textContent = "⏳ 구글 AI가 " + ship.name + " 홈페이지를 읽는 중입니다... (" + (i + 1) + "/" + shipsToScan.length + ")";
+      var scanStart = Date.now();
+      var loaderBase = "⏳ 구글 AI가 " + ship.name + " 홈페이지를 읽는 중입니다... (" + (i + 1) + "/" + shipsToScan.length + ")";
+      loader.textContent = loaderBase;
+      var tickTimer = setInterval(function () {
+        loader.textContent = loaderBase + " " + Math.floor((Date.now() - scanStart) / 1000) + "초";
+      }, 1000);
       try {
         var r = await scanShip(ship, apiKey);
         if (r.events.length === 0) {
@@ -691,6 +700,8 @@
         });
       } catch (err) {
         lines.push("• " + ship.name + ": 확인 실패 - " + err.message + " (기존 일정은 그대로 둡니다)");
+      } finally {
+        clearInterval(tickTimer);
       }
       renderCalendar();
       renderUndated();
