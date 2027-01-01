@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>예약 오픈 알리미 v4.8</title>
+<title>예약 오픈 알리미 v4.9</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -157,7 +157,7 @@
   <div id="undatedList"></div>
 </div>
 
-<div id="verTag" class="ver-tag">v4.8</div>
+<div id="verTag" class="ver-tag">v4.9</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -286,7 +286,7 @@
 </div>
 
 <script>
-  var APP_VERSION = "v4.8";
+  var APP_VERSION = "v4.9";
   var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"];
   var DEFAULT_SHIPS = [
     {
@@ -308,6 +308,16 @@
       name: "야무진피싱",
       url: "https://yamujin.thefishing.kr/index.php?mid=index",
       noticeUrl: "https://file1.myfishmap.kr/2020yamujin/admin/202603/20260313150335_dvwkmfgx.jpg, https://yamujin.thefishing.kr/index.php?mid=board_notice, https://yamujin.thefishing.kr/index.php?mid=page_guide"
+    },
+    {
+      name: "영흥도 명성호",
+      url: "https://yhdmsho.thefishing.kr/index.php?mid=index",
+      noticeUrl: "https://yhdmsho.thefishing.kr/index.php?mid=notice, https://yhdmsho.thefishing.kr/index.php?mid=pre"
+    },
+    {
+      name: "슈퍼노바호",
+      url: "https://supernova.sunsang24.com/",
+      noticeUrl: "https://imga.sunsang24.com/board/202612/50dd26590896554375c450f1e8c7b461_mini.png, https://supernova.sunsang24.com/ship/event_list, https://supernova.sunsang24.com/ship/info"
     }
   ];
 
