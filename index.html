@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>예약 오픈 알리미 v4.3</title>
+<title>예약 오픈 알리미 v4.4</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -144,7 +144,7 @@
   <div id="undatedList"></div>
 </div>
 
-<div id="verTag" class="ver-tag">v4.3</div>
+<div id="verTag" class="ver-tag">v4.4</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -257,7 +257,7 @@
 </div>
 
 <script>
-  var APP_VERSION = "v4.3";
+  var APP_VERSION = "v4.4";
   var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"];
   var DEFAULT_SHIPS = [
     {
@@ -280,6 +280,22 @@
   var shipUrls = safeGetStorage("fish_ship_urls", DEFAULT_SHIPS);
   var scheduleEvents = safeGetStorage("fish_schedule_events", []);
   if (!Array.isArray(shipUrls)) shipUrls = DEFAULT_SHIPS;
+  // 코드에 새로 추가된 기본 등록 선사는 기존 폰 목록에도 한 번만 합쳐 넣습니다.
+  // 한 번 합친 선사는 사용자가 지우면 다시 생기지 않습니다.
+  var seededShipUrls = safeGetStorage("fish_seeded_ship_urls", []);
+  if (!Array.isArray(seededShipUrls)) seededShipUrls = [];
+  var shipsMerged = false;
+  DEFAULT_SHIPS.forEach(function (d) {
+    if (seededShipUrls.indexOf(d.url) < 0) {
+      seededShipUrls.push(d.url);
+      shipsMerged = true;
+      if (!shipUrls.some(function (s) { return s.url === d.url; })) shipUrls.push(d);
+    }
+  });
+  if (shipsMerged) {
+    safeSetStorage("fish_seeded_ship_urls", seededShipUrls);
+    safeSetStorage("fish_ship_urls", shipUrls);
+  }
   if (!Array.isArray(scheduleEvents)) scheduleEvents = [];
   var currentYear = new Date().getFullYear();
   var currentMonth = new Date().getMonth();
