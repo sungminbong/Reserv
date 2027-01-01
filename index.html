@@ -2,11 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<title>낚시 예약 오픈 일정 관리 v4.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>예약 오픈 알리미 v4.1</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background-color: #0f172a; color: #f8fafc; padding: 14px; max-width: 600px; margin: 0 auto; padding-bottom: 50px; }
@@ -18,6 +19,21 @@
   .btn-sm:active { background: #334155; transform: scale(0.97); }
   .btn-api-ok { border-color: #22c55e; color: #4ade80; }
   .btn-api-no { border-color: #f97316; color: #fb923c; }
+  .btn-install { border-color: #eab308; color: #facc15; display: none; }
+  .input-hint { font-size: 0.72rem; color: #94a3b8; line-height: 1.5; margin-top: 4px; }
+  .ship-last-scan { font-size: 0.7rem; color: #94a3b8; margin-top: 2px; }
+  .ship-item-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .btn-scan-one { background: #1d4ed8; color: #fff; border: none; padding: 6px 9px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-weight: 700; }
+  .scan-result { display: none; margin-top: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 11px; font-size: 0.8rem; line-height: 1.65; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
+  .scan-result.active { display: block; }
+  .cal-day.sun .day-num { color: #f87171; }
+  .cal-day.sat .day-num { color: #60a5fa; }
+  .ship-badge.more { background: #334155; color: #cbd5e1; }
+  .undated-card { display: none; }
+  .undated-card.active { display: block; }
+  .undated-title { font-size: 0.9rem; font-weight: 800; color: #facc15; margin-bottom: 8px; }
+  .undated-item { width: 100%; text-align: left; background: #0f172a; border: 1px solid #854d0e; color: #f8fafc; border-radius: 8px; padding: 9px 11px; margin-bottom: 6px; font-size: 0.82rem; cursor: pointer; line-height: 1.5; }
+  .link-source { background: #0e7490; color: #fff; }
 
   .card { background: #1e293b; border-radius: 14px; padding: 15px; margin-bottom: 14px; border: 1px solid #334155; }
   .guide-box { background: #0f172a; padding: 11px; border-radius: 8px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px; border: 1px solid #334155; }
@@ -62,7 +78,7 @@
   .ship-badge { width: 94%; background: #f97316; color: #fff; font-size: 0.66rem; font-weight: 700; padding: 2px 3px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.3px; }
 
   /* 중앙 팝업 모달 공통 */
-  .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.82); z-index: 9999; justify-content: center; align-items: center; padding: 16px; }
+  .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.82); z-index: 9999; justify-content: center; align-items: flex-start; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); overflow-y: auto; }
   .modal-box { background: #1e293b; border: 1.5px solid #475569; border-radius: 16px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; padding: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
   .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 12px; }
   .modal-head h3 { font-size: 1.05rem; color: #38bdf8; font-weight: 800; }
@@ -72,8 +88,8 @@
   .detail-ship { font-size: 1rem; font-weight: 800; color: #f97316; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
   .detail-row { font-size: 0.84rem; margin-bottom: 5px; line-height: 1.45; color: #e2e8f0; }
   .detail-label { color: #94a3b8; font-weight: 700; display: inline-block; width: 78px; }
-  .detail-actions { display: flex; gap: 6px; margin-top: 10px; }
-  .detail-actions a, .detail-actions button { flex: 1; text-align: center; padding: 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
+  .detail-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .detail-actions a, .detail-actions button { flex: 1; min-width: 90px; text-align: center; padding: 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; text-decoration: none; border: none; cursor: pointer; }
   .link-site { background: #2563eb; color: #fff; }
   .btn-edit-item { background: #334155; color: #f8fafc; }
   .btn-del-item { background: #991b1b; color: #fff; }
@@ -91,6 +107,7 @@
 <header>
   <h1>⚓ 예약 오픈 알리미</h1>
   <div class="header-btns">
+    <button id="installBtn" class="btn-sm btn-install" type="button">📲 앱 설치</button>
     <button id="toggleApiBtn" class="btn-sm btn-api-no" type="button" onclick="window.openModal('apiModal')">🔑 API키 설정</button>
     <button id="toggleManageBtn" class="btn-sm" type="button" onclick="window.openModal('manageModal')">➕ 선사/등록</button>
   </div>
@@ -100,7 +117,8 @@
   <button id="checkScheduleBtn" class="btn-primary" type="button" onclick="window.appFetchAllSchedulesWithAI()">
     🔍 등록된 선사 전체 AI 일정확인 실행
   </button>
-  <div id="aiLoader" class="loader">⏳ 구글 AI가 등록된 선사 홈페이지를 분석 중입니다...</div>
+  <div id="aiLoader" class="loader"></div>
+  <div id="scanResult" class="scan-result"></div>
 </div>
 
 <div class="card">
@@ -121,7 +139,12 @@
   <div id="calDays" class="cal-grid" style="margin-top:4px;"></div>
 </div>
 
-<div class="ver-tag">v4.0 (중앙 팝업 모달 버전)</div>
+<div id="undatedCard" class="card undated-card">
+  <div class="undated-title">⚠️ 오픈일 미정 공지</div>
+  <div id="undatedList"></div>
+</div>
+
+<div id="verTag" class="ver-tag">v4.1</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -131,14 +154,15 @@
       <button class="modal-close" type="button" onclick="window.closeModal('apiModal')">닫기 ✕</button>
     </div>
     <div class="guide-box">
-      • 다른 사용자와 공유되지 않고 <b>본인 스마트폰에만 저장</b>됩니다.<br>
+      • 키는 다른 사용자와 공유되지 않고 <b>본인 스마트폰에만 저장</b>됩니다. GitHub 코드에는 넣지 마세요.<br>
       • 1단계: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">👉 Google AI Studio 바로가기 (클릭)</a><br>
-      • 2단계: 본인 구글 계정 로그인 후 <b>[Create API key]</b> 클릭해 키 복사<br>
-      • 3단계: 복사한 키(<code>AIzaSy...</code>)를 아래 칸에 붙여넣고 저장
+      • 2단계: 본인 구글 계정으로 로그인 후 <b>[Get API key]</b> → <b>[Create API key]</b>를 눌러 키를 복사하세요. 처음이면 기본 프로젝트와 키가 자동으로 만들어질 수 있습니다.<br>
+      • 3단계: 복사한 키를 아래 칸에 붙여넣고 저장하세요.<br>
+      • 무료로 쓰려면 결제(빌링)를 연결하지 마세요. 무료 한도를 넘으면 그날은 확인이 막힐 수 있습니다.
     </div>
     <div class="input-group">
       <label>내 Gemini API 키 입력</label>
-      <input type="text" id="apiKeyInput" placeholder="AIzaSy... 로 시작하는 API 키 붙여넣기">
+      <input type="password" id="apiKeyInput" placeholder="발급받은 API 키 붙여넣기" autocomplete="off">
     </div>
     <div class="row-2" style="margin-top:12px;">
       <button class="btn-primary btn-green" type="button" onclick="window.appSaveApiKey()">💾 API 키 저장</button>
@@ -168,6 +192,11 @@
         <label>홈페이지 주소</label>
         <input type="url" id="newShipUrl" placeholder="https://bigboss24.sunsang24.com/">
       </div>
+      <div class="input-group">
+        <label>공지·안내 페이지 주소 (선택)</label>
+        <input type="text" id="newShipNoticeUrl" placeholder="예: https://bigboss24.sunsang24.com/ship/event_list">
+        <div class="input-hint">AI는 입력한 주소의 페이지만 읽고, 페이지 안 링크를 따라가지는 않습니다. 예약 오픈 공지가 공지사항 게시판에 올라오는 선사는 그 게시판 주소를 함께 넣어 주세요. 여러 개면 쉼표(,)로 구분합니다.</div>
+      </div>
       <button class="btn-primary" style="margin-bottom:14px;" type="button" onclick="window.appAddShipUrl()">+ 조회 목록에 선사 추가</button>
       <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:6px; font-weight:700;">등록된 AI 조회 선사 목록</div>
       <div id="shipUrlList"></div>
@@ -194,6 +223,10 @@
           <label>오픈 시간 (시:분)</label>
           <input type="time" id="mOpenTime" value="20:00">
         </div>
+      </div>
+      <div class="input-group">
+        <label>대상 기간·어종</label>
+        <input type="text" id="mTarget" placeholder="예: 2027년 가을 쭈꾸미·갑오징어">
       </div>
       <div class="input-group">
         <label>선비 관련 내용 (금액, 입금계좌, 환불규정 등)</label>
@@ -224,41 +257,79 @@
 </div>
 
 <script>
+  var APP_VERSION = "v4.1";
+  var GEMINI_MODELS = ["gemini-3.8-flash", "gemini-helium", "gemini-3.5-flash-lite"];
   var DEFAULT_SHIPS = [
-    { name: "오천 빅보스호", url: "https://bigboss24.sunsang24.com/" }
+    {
+      name: "오천 빅보스호",
+      url: "https://bigboss24.sunsang24.com/",
+      noticeUrl: "https://bigboss24.sunsang24.com/ship/event_list, https://bigboss24.sunsang24.com/ship/info"
+    }
   ];
 
   function safeGetStorage(key, fallback) {
     try {
       var val = localStorage.getItem(key);
       return val ? JSON.parse(val) : fallback;
-    } catch (e) {
-      return fallback;
-    }
+    } catch (e) { return fallback; }
   }
-
   function safeSetStorage(key, val) {
-    try {
-      localStorage.setItem(key, typeof val === "string" ? val : JSON.stringify(val));
-    } catch (e) {}
+    try { localStorage.setItem(key, typeof val === "string" ? val : JSON.stringify(val)); } catch (e) {}
   }
 
   var shipUrls = safeGetStorage("fish_ship_urls", DEFAULT_SHIPS);
   var scheduleEvents = safeGetStorage("fish_schedule_events", []);
+  if (!Array.isArray(shipUrls)) shipUrls = DEFAULT_SHIPS;
+  if (!Array.isArray(scheduleEvents)) scheduleEvents = [];
   var currentYear = new Date().getFullYear();
   var currentMonth = new Date().getMonth();
+  var scanning = false;
 
   function escapeHtml(str) {
-    if (!str) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
+    if (str === null || str === undefined) return "";
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function localTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function isValidDateStr(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return false;
+    var p = s.split("-");
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    return d.getFullYear() === parseInt(p[0], 10) && d.getMonth() === parseInt(p[1], 10) - 1 && d.getDate() === parseInt(p[2], 10);
+  }
+  function normalizeTime(t) {
+    var m = String(t || "").match(/(\d{1,2})\s*[:시]\s*(\d{1,2})?/);
+    if (!m) return "미정";
+    var h = parseInt(m[1], 10);
+    if (/(저녁|오후|밤)/.test(String(t)) && h < 12) h += 12;
+    var min = m[2] ? parseInt(m[2], 10) : 0;
+    if (h > 23 || min > 59) return "미정";
+    return pad2(h) + ":" + pad2(min);
+  }
+  function normalizeUrl(u) {
+    var s = String(u || "").trim();
+    if (!s) return "";
+    if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+    try {
+      var parsed = new URL(s);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+      return parsed.href;
+    } catch (e) { return ""; }
+  }
+  function splitUrls(text) {
+    return String(text || "").split(/[\s,]+/).map(normalizeUrl)
+      .filter(function (u, i, arr) { return u && arr.indexOf(u) === i; });
+  }
+  function shipScanUrls(ship) {
+    var urls = [normalizeUrl(ship.url)].concat(splitUrls(ship.noticeUrl));
+    return urls.filter(function (u, i, arr) { return u && arr.indexOf(u) === i; }).slice(0, 6);
   }
 
-  window.openModal = function(modalId) {
+  window.openModal = function (modalId) {
     var el = document.getElementById(modalId);
     if (!el) return;
     if (modalId === "apiModal") {
@@ -271,13 +342,11 @@
     }
     el.style.display = "flex";
   };
-
-  window.closeModal = function(modalId) {
+  window.closeModal = function (modalId) {
     var el = document.getElementById(modalId);
     if (el) el.style.display = "none";
   };
-
-  window.appSwitchTab = function(tabId, btn) {
+  window.appSwitchTab = function (tabId, btn) {
     var contents = document.querySelectorAll(".tab-content");
     for (var i = 0; i < contents.length; i++) contents[i].classList.remove("active");
     var btns = document.querySelectorAll(".tab-btn");
@@ -290,28 +359,18 @@
     var key = "";
     try { key = localStorage.getItem("gemini_user_api_key") || ""; } catch (e) {}
     var btn = document.getElementById("toggleApiBtn");
-    if (key) {
-      btn.className = "btn-sm btn-api-ok";
-      btn.textContent = "🔑 API 연결됨";
-    } else {
-      btn.className = "btn-sm btn-api-no";
-      btn.textContent = "🔑 API키 설정";
-    }
+    if (key) { btn.className = "btn-sm btn-api-ok"; btn.textContent = "🔑 API 연결됨"; }
+    else { btn.className = "btn-sm btn-api-no"; btn.textContent = "🔑 API키 설정"; }
   }
-
-  window.appSaveApiKey = function() {
+  window.appSaveApiKey = function () {
     var key = document.getElementById("apiKeyInput").value.trim();
-    if (!key) {
-      alert("API 키를 입력해 주세요.");
-      return;
-    }
+    if (!key) { alert("API 키를 입력해 주세요."); return; }
     safeSetStorage("gemini_user_api_key", key);
     updateApiStatusUI();
     window.closeModal("apiModal");
-    alert("본인 기기에 API 키가 안전하게 저장되었습니다.");
+    alert("본인 기기에 API 키가 저장되었습니다.");
   };
-
-  window.appClearApiKey = function() {
+  window.appClearApiKey = function () {
     try { localStorage.removeItem("gemini_user_api_key"); } catch (e) {}
     document.getElementById("apiKeyInput").value = "";
     updateApiStatusUI();
@@ -327,328 +386,511 @@
     var html = "";
     for (var i = 0; i < shipUrls.length; i++) {
       var s = shipUrls[i];
-      html += '<div class="ship-url-item">' +
-        '<div class="ship-url-info">' +
-          '<div class="ship-url-name">' + escapeHtml(s.name) + '</div>' +
-          '<span class="ship-url-link">' + escapeHtml(s.url) + '</span>' +
-        '</div>' +
+      var last = s.lastScan ? "<div class='ship-last-scan'>최근 확인: " + escapeHtml(s.lastScan) + "</div>" : "";
+      html += '<div class="ship-url-item"><div class="ship-url-info">' +
+        '<div class="ship-url-name">' + escapeHtml(s.name) + '</div>' +
+        '<span class="ship-url-link">' + escapeHtml(s.url) + '</span>' + last + '</div>' +
+        '<div class="ship-item-btns">' +
+        '<button class="btn-scan-one" type="button" onclick="window.appScanOneShip(' + i + ')">확인</button>' +
         '<button class="btn-del" type="button" onclick="window.appDeleteShipUrl(' + i + ')">삭제</button>' +
-      '</div>';
+        '</div></div>';
     }
     container.innerHTML = html;
   }
 
-  window.appAddShipUrl = function() {
+  window.appAddShipUrl = function () {
     var name = document.getElementById("newShipName").value.trim();
-    var url = document.getElementById("newShipUrl").value.trim();
+    var url = normalizeUrl(document.getElementById("newShipUrl").value);
+    var noticeUrls = splitUrls(document.getElementById("newShipNoticeUrl").value);
     if (!name || !url) {
-      alert("선사명과 홈페이지 주소를 모두 입력해 주세요.");
+      alert("선사명과 홈페이지 주소를 모두 입력해 주세요. 주소 형식이 맞는지 확인해 주세요.");
       return;
     }
-    shipUrls.push({ name: name, url: url });
+    for (var i = 0; i < shipUrls.length; i++) {
+      if (normalizeUrl(shipUrls[i].url) === url) { alert("이미 등록된 홈페이지 주소입니다."); return; }
+    }
+    shipUrls.push({ name: name, url: url, noticeUrl: noticeUrls.join(", ") });
     safeSetStorage("fish_ship_urls", shipUrls);
     document.getElementById("newShipName").value = "";
     document.getElementById("newShipUrl").value = "";
+    document.getElementById("newShipNoticeUrl").value = "";
     renderShipUrlList();
   };
 
-  window.appDeleteShipUrl = function(idx) {
+  window.appDeleteShipUrl = function (idx) {
+    var ship = shipUrls[idx];
+    if (!ship) return;
+    if (!confirm(ship.name + "을(를) 목록에서 삭제할까요?\nAI로 찾은 이 선사 일정도 함께 지워집니다. 수동 등록 일정은 남습니다.")) return;
     shipUrls.splice(idx, 1);
+    scheduleEvents = scheduleEvents.filter(function (e) {
+      return !(e.source === "AI조회" && (e.shipUrl === ship.url || e.shipName === ship.name));
+    });
     safeSetStorage("fish_ship_urls", shipUrls);
+    safeSetStorage("fish_schedule_events", scheduleEvents);
     renderShipUrlList();
+    renderCalendar();
+    renderUndated();
   };
 
-  window.appSaveManualEvent = function() {
+  window.appSaveManualEvent = function () {
     var editId = document.getElementById("editEventId").value;
     var shipName = document.getElementById("mShipName").value.trim();
     var port = document.getElementById("mPort").value.trim();
     var openDate = document.getElementById("mOpenDate").value;
     var openTime = document.getElementById("mOpenTime").value || "미정";
+    var target = document.getElementById("mTarget").value.trim();
     var fee = document.getElementById("mFee").value.trim();
-    var url = document.getElementById("mUrl").value.trim();
+    var url = normalizeUrl(document.getElementById("mUrl").value);
     var note = document.getElementById("mNote").value.trim();
-
-    if (!shipName || !openDate) {
+    if (!shipName || !isValidDateStr(openDate)) {
       alert("선사명과 예약 오픈일(년-월-일)은 필수 입력 항목입니다.");
       return;
     }
-
+    var old = null;
+    scheduleEvents.forEach(function (e) { if (e.id === editId) old = e; });
     var eventObj = {
       id: editId || "manual_" + Date.now(),
       shipName: shipName,
-      port: port || "미기재",
+      shipUrl: old ? (old.shipUrl || "") : "",
       openDate: openDate,
       openTime: openTime,
+      target: target,
+      port: port || "미기재",
       fee: fee || "홈페이지 참고",
       url: url,
+      sourceUrl: old ? (old.sourceUrl || "") : "",
+      evidence: old ? (old.evidence || "") : "",
       note: note || "특이사항 없음",
-      source: "수동등록"
+      source: old && old.source === "AI조회" ? "수동수정" : (old ? old.source : "수동등록")
     };
-
-    if (editId) {
-      for (var i = 0; i < scheduleEvents.length; i++) {
-        if (scheduleEvents[i].id === editId) {
-          scheduleEvents[i] = eventObj;
-          break;
-        }
-      }
-    } else {
-      scheduleEvents.push(eventObj);
-    }
-
+    if (old) scheduleEvents[scheduleEvents.indexOf(old)] = eventObj;
+    else scheduleEvents.push(eventObj);
     safeSetStorage("fish_schedule_events", scheduleEvents);
-
     document.getElementById("editEventId").value = "";
     document.getElementById("mShipName").value = "";
     document.getElementById("mPort").value = "";
     document.getElementById("mOpenDate").value = "";
     document.getElementById("mOpenTime").value = "20:00";
+    document.getElementById("mTarget").value = "";
     document.getElementById("mFee").value = "";
     document.getElementById("mUrl").value = "";
     document.getElementById("mNote").value = "";
-
     var parts = openDate.split("-");
     currentYear = parseInt(parts[0], 10);
     currentMonth = parseInt(parts[1], 10) - 1;
     renderCalendar();
+    renderUndated();
     window.closeModal("manageModal");
     alert("달력에 예약 오픈 일정이 저장되었습니다.");
   };
 
-  window.appFetchAllSchedulesWithAI = async function() {
+  function buildPrompt(ship, urls, todayStr) {
+    var urlList = urls.map(function (u, i) { return (i + 1) + ". " + u; }).join("\n");
+    return [
+      "오늘 날짜는 " + todayStr + " (한국 시간)입니다.",
+      "아래 주소의 페이지를 직접 읽고, 낚시 선사 '" + ship.name + "'의 예약 오픈 공지를 찾아 주세요.",
+      urlList,
+      "",
+      "규칙:",
+      "- 위 페이지에 실제로 적힌 내용만 사용하세요. 페이지에 없는 날짜·시간·금액을 추측하거나 지어내지 마세요.",
+      "- '예약 오픈', '시즌 오픈', '예약 시작', '시즌권 접수'처럼 예약이 열리는 날짜와 시간을 찾으세요. 시즌권 접수와 일반 예약 오픈이 따로 있으면 각각 별도 항목으로 나누세요.",
+      "- 출조일(낚시 가는 날), 공지 알림기간, 글 작성일, 환불 기준일을 예약 오픈일로 착각하지 마세요.",
+      "- 오픈일이 오늘(" + todayStr + ")보다 지난 공지는 제외하세요.",
+      "- 연도가 적혀 있지 않으면 오늘 이후 가장 가까운 날짜로 해석하세요.",
+      "- 오픈 예정이라는 공지는 있는데 날짜가 정해지지 않았으면 openDate를 빈 문자열로 두고 evidence에 그 문구를 적으세요.",
+      "- 앞으로의 예약 오픈 공지가 전혀 없으면 빈 배열 []만 출력하세요.",
+      "- fee에는 선비 금액과 입금·환불 관련 핵심 내용을, note에는 자리추첨·쿨러 제한 등 특이사항을 페이지에서 확인되는 만큼 적으세요. 확인되지 않으면 빈 문자열로 두세요.",
+      "- evidence에는 오픈 일시를 알려 주는 공지 원문 한 문장을 그대로 적으세요.",
+      "- sourceUrl에는 그 공지가 실린 페이지 주소를 적으세요.",
+      "",
+      "반드시 아래 JSON 배열 형식으로만 응답하세요. 마크다운 백틱이나 부가 설명 없이 순수 JSON만 출력하세요.",
+      "[",
+      "  {",
+      '    "openDate": "YYYY-MM-DD 또는 빈 문자열",',
+      '    "openTime": "HH:MM 또는 미정",',
+      '    "target": "대상 기간·어종 (예: 2027년 가을 쭈꾸미·갑오징어, 시즌권 접수)",',
+      '    "port": "출항항구",',
+      '    "fee": "선비 금액 및 입금/환불 핵심 내용",',
+      '    "note": "기타 특이사항 요약",',
+      '    "evidence": "공지 원문 한 문장",',
+      '    "sourceUrl": "공지가 실린 페이지 주소"',
+      "  }",
+      "]"
+    ].join("\n");
+  }
+
+  function friendlyApiError(status, message) {
+    var msg = String(message || "");
+    if (status === 400 && /API key not valid/i.test(msg)) {
+      return "API 키가 올바르지 않습니다. Google AI Studio에서 키를 다시 복사해 등록해 주세요.";
+    }
+    if (status === 401 || status === 403) {
+      return "API 키 사용이 거부됐습니다. 키가 맞는지, AI Studio에서 프로젝트 확인(휴대폰 인증)을 요구하는지 확인해 주세요. (" + msg.slice(0, 160) + ")";
+    }
+    if (status === 429) {
+      return "무료 사용 한도를 넘었습니다. 잠시 뒤나 내일 다시 확인해 주세요. (" + msg.slice(0, 160) + ")";
+    }
+    return "구글 AI 호출 오류 (" + status + "): " + msg.slice(0, 200);
+  }
+
+  async function callGemini(apiKey, prompt) {
+    var lastError = null;
+    for (var i = 0; i < GEMINI_MODELS.length; i++) {
+      var model = GEMINI_MODELS[i];
+      var controller = ("AbortController" in window) ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 90000) : null;
+      try {
+        var response = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              tools: [{ url_context: {} }]
+            }),
+            signal: controller ? controller.signal : undefined
+          }
+        );
+        var data = await response.json().catch(function () { return {}; });
+        if (response.ok) return data;
+        var errMsg = (data.error && data.error.message) || response.statusText;
+        if (response.status === 401 || response.status === 403 || response.status === 429) {
+          throw new Error(friendlyApiError(response.status, errMsg));
+        }
+        lastError = new Error(friendlyApiError(response.status, errMsg));
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          throw new Error("구글 AI 응답이 90초 안에 오지 않았습니다. 통신 상태를 확인하고 다시 시도해 주세요.");
+        }
+        if (err === lastError) {
+          // 다음 모델로 계속 시도합니다.
+        } else if (err instanceof TypeError) {
+          throw new Error("인터넷 연결을 확인해 주세요. 구글 AI 서버에 닿지 못했습니다.");
+        } else {
+          throw err;
+        }
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    throw lastError || new Error("구글 AI 호출에 실패했습니다.");
+  }
+
+  function parseAiEvents(data) {
+    var candidate = data.candidates && data.candidates[0];
+    var parts = candidate && candidate.content && candidate.content.parts;
+    var rawText = parts ? parts.map(function (p) { return p.text || ""; }).join("") : "";
+    rawText = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
+    var start = rawText.indexOf("[");
+    var end = rawText.lastIndexOf("]");
+    if (start < 0 || end < start) throw new Error("AI 응답에서 일정 데이터를 읽지 못했습니다. 다시 확인해 주세요.");
+    var parsed = JSON.parse(rawText.slice(start, end + 1));
+    if (!Array.isArray(parsed)) throw new Error("AI 응답 형식이 올바르지 않습니다.");
+    var failedUrls = [];
+    var meta = candidate && candidate.url_context_metadata && candidate.url_context_metadata.url_metadata;
+    if (Array.isArray(meta)) {
+      meta.forEach(function (m) {
+        if (m.url_retrieval_status && m.url_retrieval_status !== "URL_RETRIEVAL_STATUS_SUCCESS") {
+          failedUrls.push(m.retrieved_url || "");
+        }
+      });
+    }
+    return { items: parsed, failedUrls: failedUrls };
+  }
+
+  async function scanShip(ship, apiKey) {
+    var urls = shipScanUrls(ship);
+    if (urls.length === 0) throw new Error("홈페이지 주소 형식이 올바르지 않습니다.");
+    var todayStr = localTodayStr();
+    var data = await callGemini(apiKey, buildPrompt(ship, urls, todayStr));
+    var result = parseAiEvents(data);
+    var newEvents = [];
+    var seen = {};
+    result.items.forEach(function (item, idx) {
+      var openDate = String(item.openDate || "").trim();
+      var dated = isValidDateStr(openDate);
+      if (dated && openDate < todayStr) return;
+      if (!dated && !String(item.evidence || "").trim()) return;
+      var ev = {
+        id: "ai_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 7),
+        shipName: ship.name,
+        shipUrl: ship.url,
+        openDate: dated ? openDate : "",
+        openTime: normalizeTime(item.openTime),
+        target: String(item.target || "").trim(),
+        port: String(item.port || "").trim() || "미기재",
+        fee: String(item.fee || "").trim() || "홈페이지 참고",
+        note: String(item.note || "").trim() || "특이사항 없음",
+        evidence: String(item.evidence || "").trim(),
+        sourceUrl: normalizeUrl(item.sourceUrl),
+        url: ship.url,
+        source: "AI조회"
+      };
+      var key = ev.openDate + "|" + ev.openTime + "|" + ev.target;
+      if (seen[key]) return;
+      seen[key] = true;
+      newEvents.push(ev);
+    });
+    scheduleEvents = scheduleEvents.filter(function (e) {
+      return !(e.source === "AI조회" && (e.shipUrl === ship.url || e.shipName === ship.name));
+    }).concat(newEvents);
+    safeSetStorage("fish_schedule_events", scheduleEvents);
+    var now = new Date();
+    ship.lastScan = (now.getMonth() + 1) + "/" + now.getDate() + " " + pad2(now.getHours()) + ":" + pad2(now.getMinutes()) +
+      " · " + (newEvents.length ? "일정 " + newEvents.length + "건" : "오픈공지 없음");
+    safeSetStorage("fish_ship_urls", shipUrls);
+    return { events: newEvents, failedUrls: result.failedUrls };
+  }
+
+  function getApiKeyOrGuide() {
     var apiKey = "";
     try { apiKey = localStorage.getItem("gemini_user_api_key") || ""; } catch (e) {}
     if (!apiKey) {
       alert("먼저 상단의 [🔑 API키 설정] 버튼을 눌러 본인의 Google Gemini API 키를 등록해 주세요.");
       window.openModal("apiModal");
-      return;
+      return "";
     }
-    if (shipUrls.length === 0) {
+    return apiKey;
+  }
+
+  async function runScan(shipsToScan) {
+    if (scanning) return;
+    var apiKey = getApiKeyOrGuide();
+    if (!apiKey) return;
+    if (shipsToScan.length === 0) {
       alert("조회할 선사가 없습니다. [➕ 선사/등록]에서 선사 URL을 먼저 추가해 주세요.");
       window.openModal("manageModal");
       return;
     }
-
+    scanning = true;
     var btn = document.getElementById("checkScheduleBtn");
     var loader = document.getElementById("aiLoader");
+    var resultBox = document.getElementById("scanResult");
     btn.disabled = true;
     loader.classList.add("active");
-
-    var shipListText = shipUrls.map(function(s) { return "- 선사명: " + s.name + ", 홈페이지: " + s.url; }).join("
-");
-    var todayStr = new Date().toISOString().split("T")[0];
-
-    var prompt = "오늘 날짜는 " + todayStr + "입니다. 아래 낚시 선사 홈페이지들을 검색하여 최신 '예약 오픈 일정' 공지사항을 찾아주세요.
-" +
-      shipListText + "
-
-" +
-      "반드시 아래 JSON 배열 형식으로만 응답해 주세요. 마크다운 백틱이나 부가 설명 없이 순수 JSON만 출력하세요.
-" +
-      '[
-  {
-    "shipName": "선사명",
-    "openDate": "YYYY-MM-DD (날짜가 명확하지 않으면 미정으로 표기)",
-    "openTime": "HH:MM (예: 20:00, 없으면 미정)",
-    "port": "출항항구 (예: 오천항)",
-    "fee": "선비 금액 및 입금/환불 관련 핵심 내용",
-    "note": "대상 어종, 자리추첨 방식, 쿨러 제한 등 기타 특이사항 요약",
-    "url": "선사 홈페이지 URL"
-  }
-]';
-
-    try {
-      var response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }]
-        })
-      });
-
-      var data = await response.json();
-      if (!response.ok) {
-        throw new Error((data.error && data.error.message) || "API 호출 오류가 발생했습니다.");
-      }
-
-      var rawText = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
-        ? data.candidates[0].content.parts.map(function(p) { return p.text || ""; }).join("")
-        : "";
-      rawText = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
-
-      var jsonMatch = rawText.match(/\[[\s\S]*\]/);
-      if (!jsonMatch) {
-        throw new Error("AI 응답에서 일정 데이터를 추출하지 못했습니다.");
-      }
-
-      var parsedList = JSON.parse(jsonMatch[0]);
-      var addedCount = 0;
-      var firstValidDate = null;
-
-      scheduleEvents = scheduleEvents.filter(function(e) { return e.source === "수동등록"; });
-
-      for (var i = 0; i < parsedList.length; i++) {
-        var item = parsedList[i];
-        var isValidDate = /^\d{4}-\d{2}-\d{2}$/.test(item.openDate);
-        if (isValidDate && !firstValidDate) {
-          firstValidDate = item.openDate;
+    resultBox.classList.remove("active");
+    resultBox.textContent = "";
+    var lines = [];
+    var earliest = null;
+    for (var i = 0; i < shipsToScan.length; i++) {
+      var ship = shipsToScan[i];
+      loader.textContent = "⏳ 구글 AI가 " + ship.name + " 홈페이지를 읽는 중입니다... (" + (i + 1) + "/" + shipsToScan.length + ")";
+      try {
+        var r = await scanShip(ship, apiKey);
+        if (r.events.length === 0) {
+          lines.push("• " + ship.name + ": 앞으로의 예약 오픈 공지를 찾지 못했습니다.");
+        } else {
+          lines.push("• " + ship.name + ": " + r.events.map(function (e) {
+            return e.openDate ? e.openDate + " " + e.openTime : "오픈일 미정";
+          }).join(", "));
         }
-        scheduleEvents.push({
-          id: "ai_" + Date.now() + "_" + i,
-          shipName: item.shipName || "이름없음",
-          openDate: isValidDate ? item.openDate : todayStr,
-          openTime: item.openTime || "미정",
-          port: item.port || "미기재",
-          fee: item.fee || "홈페이지 참고",
-          note: (isValidDate ? "" : "[오픈일 미정/공지확인] ") + (item.note || "특이사항 없음"),
-          url: item.url || "",
-          source: "AI조회"
+        if (r.failedUrls.length > 0) lines.push("  ⚠️ 일부 페이지를 읽지 못했습니다: " + r.failedUrls.join(", "));
+        r.events.forEach(function (e) {
+          if (e.openDate && (!earliest || e.openDate < earliest)) earliest = e.openDate;
         });
-        addedCount++;
-      }
-
-      safeSetStorage("fish_schedule_events", scheduleEvents);
-
-      if (firstValidDate) {
-        var parts = firstValidDate.split("-");
-        currentYear = parseInt(parts[0], 10);
-        currentMonth = parseInt(parts[1], 10) - 1;
+      } catch (err) {
+        lines.push("• " + ship.name + ": 확인 실패 - " + err.message + " (기존 일정은 그대로 둡니다)");
       }
       renderCalendar();
-      alert("총 " + addedCount + "개 선사의 일정 확인이 완료되어 달력에 반영되었습니다.");
-
-    } catch (err) {
-      alert("일정 확인 중 오류가 발생했습니다:
-" + err.message);
-    } finally {
-      btn.disabled = false;
-      loader.classList.remove("active");
+      renderUndated();
     }
+    if (earliest) {
+      var parts = earliest.split("-");
+      currentYear = parseInt(parts[0], 10);
+      currentMonth = parseInt(parts[1], 10) - 1;
+      renderCalendar();
+    }
+    loader.classList.remove("active");
+    loader.textContent = "";
+    resultBox.textContent = lines.join("\n");
+    resultBox.classList.add("active");
+    btn.disabled = false;
+    scanning = false;
+    renderShipUrlList();
+  }
+
+  window.appFetchAllSchedulesWithAI = function () { runScan(shipUrls.slice()); };
+  window.appScanOneShip = function (idx) {
+    var ship = shipUrls[idx];
+    if (!ship) return;
+    window.closeModal("manageModal");
+    runScan([ship]);
   };
 
   function renderCalendar() {
     document.getElementById("calMonthTitle").textContent = currentYear + "년 " + (currentMonth + 1) + "월";
     var calDays = document.getElementById("calDays");
     calDays.innerHTML = "";
-
     var firstDay = new Date(currentYear, currentMonth, 1).getDay();
     var lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
-    var todayStr = new Date().toISOString().split("T")[0];
-
+    var todayStr = localTodayStr();
     for (var i = 0; i < firstDay; i++) {
       var emptyCell = document.createElement("div");
       emptyCell.className = "cal-day empty";
       calDays.appendChild(emptyCell);
     }
-
     for (var d = 1; d <= lastDate; d++) {
-      var dateStr = currentYear + "-" + String(currentMonth + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-      var dayEvents = scheduleEvents.filter(function(e) { return e.openDate === dateStr; });
-
+      var dateStr = currentYear + "-" + pad2(currentMonth + 1) + "-" + pad2(d);
+      var dow = new Date(currentYear, currentMonth, d).getDay();
+      var dayEvents = scheduleEvents.filter(function (e) { return e.openDate === dateStr; });
       var cell = document.createElement("div");
-      cell.className = "cal-day";
+      cell.className = "cal-day" + (dow === 0 ? " sun" : dow === 6 ? " sat" : "");
       if (dateStr === todayStr) cell.classList.add("today");
       if (dayEvents.length > 0) cell.classList.add("has-event");
-
-      var badgesHtml = dayEvents.map(function(ev) {
+      var badgesHtml = dayEvents.slice(0, 3).map(function (ev) {
         return '<div class="ship-badge">' + escapeHtml(ev.shipName) + '</div>';
       }).join("");
+      if (dayEvents.length > 3) badgesHtml += '<div class="ship-badge more">+' + (dayEvents.length - 3) + '개 더</div>';
       cell.innerHTML = '<div class="day-num">' + d + '</div>' + badgesHtml;
-      cell.setAttribute("onclick", "window.appOpenDayModal('" + dateStr + "')");
+      (function (ds) {
+        cell.addEventListener("click", function () { window.appOpenDayModal(ds); });
+      })(dateStr);
       calDays.appendChild(cell);
     }
   }
 
-  window.appChangeMonth = function(diff) {
+  function renderUndated() {
+    var undated = scheduleEvents.filter(function (e) { return !e.openDate; });
+    var card = document.getElementById("undatedCard");
+    var list = document.getElementById("undatedList");
+    if (undated.length === 0) { card.classList.remove("active"); list.innerHTML = ""; return; }
+    card.classList.add("active");
+    list.innerHTML = "";
+    undated.forEach(function (ev) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "undated-item";
+      b.textContent = "🚤 " + ev.shipName + (ev.target ? " · " + ev.target : "") + " - 날짜 미정 (눌러서 상세 확인)";
+      b.addEventListener("click", function () { window.appOpenEventModal(ev.id); });
+      list.appendChild(b);
+    });
+  }
+
+  window.appChangeMonth = function (diff) {
     currentMonth += diff;
-    if (currentMonth < 0) {
-      currentMonth = 11;
-      currentYear--;
-    } else if (currentMonth > 11) {
-      currentMonth = 0;
-      currentYear++;
-    }
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    else if (currentMonth > 11) { currentMonth = 0; currentYear++; }
     renderCalendar();
   };
 
-  window.appOpenDayModal = function(dateStr) {
-    var dayEvents = scheduleEvents.filter(function(e) { return e.openDate === dateStr; });
+  function detailCardHtml(ev) {
+    var siteUrl = normalizeUrl(ev.url);
+    var sourceUrl = normalizeUrl(ev.sourceUrl);
+    var html = '<div class="detail-card"><div class="detail-ship">' +
+      '<span>🚤 ' + escapeHtml(ev.shipName) + '</span>' +
+      '<span style="font-size:0.72rem; background:#1e293b; color:#38bdf8; padding:2px 6px; border-radius:4px;">' + escapeHtml(ev.source || "등록됨") + '</span></div>' +
+      '<div class="detail-row"><span class="detail-label">오픈일시</span> ' + escapeHtml(ev.openDate || "미정") + ' ' + escapeHtml(ev.openTime || "미정") + '</div>';
+    if (ev.target) html += '<div class="detail-row"><span class="detail-label">대상</span> ' + escapeHtml(ev.target) + '</div>';
+    html += '<div class="detail-row"><span class="detail-label">출항항구</span> ' + escapeHtml(ev.port || "미기재") + '</div>' +
+      '<div class="detail-row"><span class="detail-label">선비관련</span> ' + escapeHtml(ev.fee || "홈페이지 참고") + '</div>' +
+      '<div class="detail-row"><span class="detail-label">기타항목</span> ' + escapeHtml(ev.note || "특이사항 없음") + '</div>';
+    if (ev.evidence) html += '<div class="detail-row"><span class="detail-label">공지문구</span> ' + escapeHtml(ev.evidence) + '</div>';
+    html += '<div class="detail-actions">' +
+      (sourceUrl ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener" class="link-source">📢 공지 원문</a>' : '') +
+      (siteUrl ? '<a href="' + escapeHtml(siteUrl) + '" target="_blank" rel="noopener" class="link-site">🌐 사이트 이동</a>' : '') +
+      '<button class="btn-edit-item" type="button" data-edit-id="' + escapeHtml(ev.id) + '">✏️ 수정</button>' +
+      '<button class="btn-del-item" type="button" data-del-id="' + escapeHtml(ev.id) + '">🗑️ 삭제</button>' +
+      '</div></div>';
+    return html;
+  }
+  function bindDetailButtons(container, reopen) {
+    container.querySelectorAll("[data-edit-id]").forEach(function (b) {
+      b.addEventListener("click", function () { window.appEditEvent(b.getAttribute("data-edit-id")); });
+    });
+    container.querySelectorAll("[data-del-id]").forEach(function (b) {
+      b.addEventListener("click", function () { window.appDeleteEvent(b.getAttribute("data-del-id"), reopen); });
+    });
+  }
+
+  window.appOpenDayModal = function (dateStr) {
+    var dayEvents = scheduleEvents.filter(function (e) { return e.openDate === dateStr; });
     document.getElementById("modalDateTitle").textContent = "📅 " + dateStr + " 예약 오픈 현황";
     var body = document.getElementById("modalBody");
-
     if (dayEvents.length === 0) {
-      body.innerHTML =
-        '<div style="text-align:center; padding:20px 10px; color:#94a3b8; font-size:0.88rem;">' +
-          '이 날짜에 등록된 예약 오픈 일정이 없습니다.<br><br>' +
-          '<button class="btn-primary btn-orange" type="button" onclick="window.appQuickAddForDate('' + dateStr + '')">+ 이 날짜에 수동 일정 추가하기</button>' +
-        '</div>';
+      body.innerHTML = '<div style="text-align:center; padding:20px 10px; color:#94a3b8; font-size:0.88rem;">' +
+        '이 날짜에 등록된 예약 오픈 일정이 없습니다.<br><br>' +
+        '<button id="quickAddBtn" class="btn-primary btn-orange" type="button">+ 이 날짜에 수동 일정 추가하기</button></div>';
     } else {
-      var html = "";
-      for (var i = 0; i < dayEvents.length; i++) {
-        var ev = dayEvents[i];
-        html += '<div class="detail-card">' +
-          '<div class="detail-ship">' +
-            '<span>🚤 ' + escapeHtml(ev.shipName) + '</span>' +
-            '<span style="font-size:0.72rem; background:#1e293b; color:#38bdf8; padding:2px 6px; border-radius:4px;">' + escapeHtml(ev.source || "등록됨") + '</span>' +
-          '</div>' +
-          '<div class="detail-row"><span class="detail-label">오픈일시</span> ' + escapeHtml(ev.openDate) + ' ' + escapeHtml(ev.openTime) + '</div>' +
-          '<div class="detail-row"><span class="detail-label">출항항구</span> ' + escapeHtml(ev.port) + '</div>' +
-          '<div class="detail-row"><span class="detail-label">선비관련</span> ' + escapeHtml(ev.fee) + '</div>' +
-          '<div class="detail-row"><span class="detail-label">기타항목</span> ' + escapeHtml(ev.note) + '</div>' +
-          '<div class="detail-actions">' +
-            (ev.url ? '<a href="' + escapeHtml(ev.url) + '" target="_blank" rel="noopener" class="link-site">🌐 사이트 이동</a>' : '') +
-            '<button class="btn-edit-item" type="button" onclick="window.appEditEvent('' + ev.id + '')">✏️ 수정</button>' +
-            '<button class="btn-del-item" type="button" onclick="window.appDeleteEvent('' + ev.id + '', '' + dateStr + '')">🗑️ 삭제</button>' +
-          '</div>' +
-        '</div>';
-      }
-      html += '<button class="btn-primary btn-orange" style="margin-top:6px;" type="button" onclick="window.appQuickAddForDate('' + dateStr + '')">+ 이 날짜에 다른 선사 추가</button>';
-      body.innerHTML = html;
+      body.innerHTML = dayEvents.map(detailCardHtml).join("") +
+        '<button id="quickAddBtn" class="btn-primary btn-orange" style="margin-top:6px;" type="button">+ 이 날짜에 다른 선사 추가</button>';
+      bindDetailButtons(body, function () { window.appOpenDayModal(dateStr); });
     }
-
+    document.getElementById("quickAddBtn").addEventListener("click", function () { window.appQuickAddForDate(dateStr); });
     window.openModal("detailModal");
   };
 
-  window.appQuickAddForDate = function(dateStr) {
+  window.appOpenEventModal = function (id) {
+    var ev = null;
+    scheduleEvents.forEach(function (e) { if (e.id === id) ev = e; });
+    if (!ev) return;
+    document.getElementById("modalDateTitle").textContent = "⚠️ 오픈일 미정 공지";
+    var body = document.getElementById("modalBody");
+    body.innerHTML = detailCardHtml(ev);
+    bindDetailButtons(body, function () { window.closeModal("detailModal"); });
+    window.openModal("detailModal");
+  };
+
+  window.appQuickAddForDate = function (dateStr) {
     window.closeModal("detailModal");
     window.openModal("manageModal");
     window.appSwitchTab("tabManual", document.getElementById("tabBtnManual"));
+    document.getElementById("editEventId").value = "";
     document.getElementById("mOpenDate").value = dateStr;
   };
 
-  window.appEditEvent = function(id) {
+  window.appEditEvent = function (id) {
     var ev = null;
-    for (var i = 0; i < scheduleEvents.length; i++) {
-      if (scheduleEvents[i].id === id) { ev = scheduleEvents[i]; break; }
-    }
+    scheduleEvents.forEach(function (e) { if (e.id === id) ev = e; });
     if (!ev) return;
     window.closeModal("detailModal");
     window.openModal("manageModal");
     window.appSwitchTab("tabManual", document.getElementById("tabBtnManual"));
-
     document.getElementById("editEventId").value = ev.id;
-    document.getElementById("mShipName").value = ev.shipName;
-    document.getElementById("mPort").value = ev.port === "미기재" ? "" : ev.port;
-    document.getElementById("mOpenDate").value = ev.openDate;
-    document.getElementById("mOpenTime").value = /^\d{2}:\d{2}$/.test(ev.openTime) ? ev.openTime : "20:00";
-    document.getElementById("mFee").value = ev.fee === "홈페이지 참고" ? "" : ev.fee;
+    document.getElementById("mShipName").value = ev.shipName || "";
+    document.getElementById("mPort").value = ev.port === "미기재" ? "" : (ev.port || "");
+    document.getElementById("mOpenDate").value = isValidDateStr(ev.openDate) ? ev.openDate : localTodayStr();
+    document.getElementById("mOpenTime").value = /^\d{2}:\d{2}$/.test(ev.openTime || "") ? ev.openTime : "20:00";
+    document.getElementById("mTarget").value = ev.target || "";
+    document.getElementById("mFee").value = ev.fee === "홈페이지 참고" ? "" : (ev.fee || "");
     document.getElementById("mUrl").value = ev.url || "";
-    document.getElementById("mNote").value = ev.note === "특이사항 없음" ? "" : ev.note;
+    document.getElementById("mNote").value = ev.note === "특이사항 없음" ? "" : (ev.note || "");
   };
 
-  window.appDeleteEvent = function(id, dateStr) {
+  window.appDeleteEvent = function (id, reopen) {
     if (!confirm("이 일정을 삭제하시겠습니까?")) return;
-    scheduleEvents = scheduleEvents.filter(function(e) { return e.id !== id; });
+    scheduleEvents = scheduleEvents.filter(function (e) { return e.id !== id; });
     safeSetStorage("fish_schedule_events", scheduleEvents);
     renderCalendar();
-    window.appOpenDayModal(dateStr);
+    renderUndated();
+    if (reopen) reopen();
   };
 
-  // 초기 실행
+  var deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById("installBtn").style.display = "inline-flex";
+  });
+  document.getElementById("installBtn").addEventListener("click", function () {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(function () {
+      deferredInstallPrompt = null;
+      document.getElementById("installBtn").style.display = "none";
+    });
+  });
+
   updateApiStatusUI();
   renderShipUrlList();
   renderCalendar();
+  renderUndated();
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  document.getElementById("verTag").textContent = APP_VERSION + " · " + (standalone ? "설치된 앱으로 실행 중" : "브라우저로 실행 중");
+
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
 </script>
 </body>
 </html>
