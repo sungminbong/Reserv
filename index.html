@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>예약 오픈 알리미 v4.5</title>
+<title>예약 오픈 알리미 v4.6</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -157,7 +157,7 @@
   <div id="undatedList"></div>
 </div>
 
-<div id="verTag" class="ver-tag">v4.5</div>
+<div id="verTag" class="ver-tag">v4.6</div>
 
 <!-- 1. API 키 설정 중앙 팝업 모달 -->
 <div id="apiModal" class="modal-backdrop" onclick="if(event.target===this) window.closeModal('apiModal')">
@@ -286,13 +286,23 @@
 </div>
 
 <script>
-  var APP_VERSION = "v4.5";
+  var APP_VERSION = "v4.6";
   var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"];
   var DEFAULT_SHIPS = [
     {
       name: "오천 빅보스호",
       url: "https://bigboss24.sunsang24.com/",
       noticeUrl: "https://bigboss24.sunsang24.com/ship/event_list, https://bigboss24.sunsang24.com/ship/info"
+    },
+    {
+      name: "블레스호",
+      url: "https://bless.thefishing.kr/index.php",
+      noticeUrl: "https://bless.thefishing.kr/index.php?mid=notice, https://bless.thefishing.kr/index.php?mid=pre"
+    },
+    {
+      name: "미성피싱호",
+      url: "https://hangu.thefishing.kr/index.php",
+      noticeUrl: "https://hangu.thefishing.kr/index.php?mid=notice, https://hangu.thefishing.kr/index.php?mid=pre"
     }
   ];
 

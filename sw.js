@@ -1,5 +1,5 @@
-// 예약 오픈 알리미 v4.5 오프라인 캐시
-var CACHE_NAME = "reservation-open-v4-5";
+// 예약 오픈 알리미 v4.6 오프라인 캐시
+var CACHE_NAME = "reservation-open-v4-6";
 var APP_FILES = [
   "./",
   "./index.html",
